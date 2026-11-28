@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TV Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;600&display=swap" rel="stylesheet">
+<style>
+/* ===== EDIT THESE ===== see CONFIG in the script at the bottom ===== */
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-size:1.0417vw} /* 1rem = 20px on a 1920px-wide TV; everything scales */
+body{background:#070b1a;color:#eef2ff;font-family:'Outfit',Arial,sans-serif;height:100vh;overflow:hidden;cursor:none}
+.bg{position:fixed;inset:0;background:linear-gradient(135deg,#070b1a,#0d1433 55%,#150c2e)}
+.blob{position:absolute;border-radius:50%;opacity:.5}
+.b1{width:60rem;height:60rem;left:-15rem;top:-18rem;background:radial-gradient(circle,rgba(56,189,248,.55),transparent 65%);animation:d1 40s ease-in-out infinite alternate}
+.b2{width:55rem;height:55rem;right:-12rem;bottom:-20rem;background:radial-gradient(circle,rgba(168,85,247,.5),transparent 65%);animation:d2 50s ease-in-out infinite alternate}
+.b3{width:40rem;height:40rem;left:40%;top:30%;background:radial-gradient(circle,rgba(244,114,182,.28),transparent 65%);animation:d1 60s ease-in-out infinite alternate-reverse}
+@keyframes d1{to{transform:translate(8rem,6rem)}}
+@keyframes d2{to{transform:translate(-9rem,-5rem)}}
+#wrap{position:relative;height:100vh;padding:3.5rem 4rem;display:grid;grid-template-columns:1.25fr 1fr;gap:3rem;transition:transform 20s linear}
+.glass{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:2rem;box-shadow:0 1rem 4rem rgba(0,0,0,.35)}
+.left{display:flex;flex-direction:column;justify-content:space-between;min-width:0}
+.greet{font-size:2.2rem;font-weight:300;color:#a5b4fc;letter-spacing:.05rem}
+.time{font-size:15rem;font-weight:200;line-height:1;letter-spacing:-.4rem;margin-top:.5rem;background:linear-gradient(90deg,#fff,#bae6fd 60%,#e9d5ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.time small{font-size:4rem;letter-spacing:0;margin-left:1rem;color:#c4b5fd;-webkit-text-fill-color:#c4b5fd}
+.date{font-size:2.8rem;font-weight:300;color:#e2e8f0;margin-top:.5rem}
+.panel{padding:2.5rem 3rem;height:15rem;position:relative;overflow:hidden}
+.slide{position:absolute;left:3rem;right:3rem;top:2.2rem;bottom:2rem;opacity:0;transition:opacity 1.2s;display:flex;flex-direction:column;justify-content:center}
+.slide.on{opacity:1}
+.tag{font-size:1.2rem;letter-spacing:.35rem;text-transform:uppercase;color:#7dd3fc;margin-bottom:.8rem}
+.big{font-size:2.6rem;font-weight:300;line-height:1.3}
+.sub{font-size:1.5rem;color:#a5b4fc;margin-top:.6rem}
+.formula{font-size:4rem;font-weight:300;color:#fde68a}
+.todo{display:flex;gap:1.5rem;flex-wrap:wrap}
+.todo span{font-size:1.9rem;padding:.6rem 1.4rem;border-radius:3rem;background:rgba(125,211,252,.15);border:1px solid rgba(125,211,252,.3)}
+.dots{position:absolute;right:2rem;bottom:1.2rem;display:flex;gap:.5rem}
+.dots i{width:.7rem;height:.7rem;border-radius:50%;background:rgba(255,255,255,.25)}
+.dots i.on{background:#7dd3fc}
+.right{display:flex;flex-direction:column;gap:2rem;min-width:0}
+.now{padding:2.5rem 3rem;flex:1.15}
+.loc{font-size:1.5rem;letter-spacing:.3rem;text-transform:uppercase;color:#7dd3fc}
+.nowrow{display:flex;align-items:center;gap:2rem;margin-top:1rem}
+.icon{font-size:8rem;line-height:1}
+.temp{font-size:9rem;font-weight:200;line-height:1}
+.temp sup{font-size:3.5rem;vertical-align:top;color:#c4b5fd}
+.cond{font-size:2.4rem;font-weight:300;margin-top:.5rem}
+.stats{display:flex;gap:2.5rem;margin-top:1.6rem;font-size:1.6rem;color:#cbd5e1}
+.stats b{display:block;font-size:2.2rem;font-weight:400;color:#fff}
+.fc{padding:1.5rem 2rem;display:flex;justify-content:space-between;flex:.7;align-items:center}
+.day{text-align:center;flex:1}
+.day .n{font-size:1.5rem;color:#a5b4fc;letter-spacing:.15rem}
+.day .e{font-size:3.4rem;margin:.4rem 0}
+.day .h{font-size:2rem;font-weight:400}
+.day .l{font-size:1.5rem;color:#94a3b8}
+.err{font-size:1.4rem;color:#fca5a5;margin-top:1rem}
+</style>
+</head>
+<body>
+<div class="bg"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+<div id="wrap">
+  <div class="left">
+    <div>
+      <div class="greet" id="greet"></div>
+      <div class="time"><span id="hm">--:--</span><small id="ap"></small></div>
+      <div class="date" id="date"></div>
+    </div>
+    <div class="panel glass" id="panel"><div class="dots" id="dots"></div></div>
+  </div>
+  <div class="right">
+    <div class="now glass">
+      <div class="loc" id="loc"></div>
+      <div class="nowrow"><div class="icon" id="icon">⛅</div><div class="temp"><span id="t">--</span><sup>°C</sup></div></div>
+      <div class="cond" id="cond">Loading weather…</div>
+      <div class="stats">
+        <div><b id="feel">--</b>Feels like</div>
+        <div><b id="hum">--</b>Humidity</div>
+        <div><b id="wind">--</b>Wind</div>
+      </div>
+      <div class="err" id="err"></div>
+    </div>
+    <div class="fc glass" id="fc"></div>
+  </div>
+</div>
+
+<script>
+/* ================= CONFIG: change these ================= */
+var CONFIG = {
+  name: "Ram",
+  city: "Bhairahawa",          // shown on screen
+  lat: 27.5057, lon: 83.4500,  // change to your town's coordinates
+  use24h: false,
+  slideSeconds: 15,
+  // Slides: type "quote", "formula", or "list"
+  slides: [
+    {type:"formula", tag:"Formula of the day", text:"F = m · a", sub:"Newton's second law: force equals mass times acceleration"},
+    {type:"quote", tag:"Think", text:"Nothing in life is to be feared, it is only to be understood.", sub:"Marie Curie"},
+    {type:"list", tag:"Today", items:["Class prep","Practice problems","Read 20 min","Walk"]},
+    {type:"formula", tag:"Formula of the day", text:"E = m c²", sub:"Mass–energy equivalence"},
+    {type:"quote", tag:"Think", text:"The important thing is to never stop questioning.", sub:"Albert Einstein"},
+    {type:"formula", tag:"Formula of the day", text:"v² = u² + 2 a s", sub:"Third equation of motion"},
+    {type:"quote", tag:"Think", text:"What I cannot create, I do not understand.", sub:"Richard Feynman"}
+  ]
+};
+
+/* ================= Clock ================= */
+var DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+var MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+function two(n){return (n<10?"0":"")+n}
+function tick(){
+  var d=new Date(), h=d.getHours(), m=d.getMinutes();
+  var hh=CONFIG.use24h?h:((h%12)||12);
+  document.getElementById("hm").textContent=(CONFIG.use24h?two(hh):hh)+":"+two(m);
+  document.getElementById("ap").textContent=CONFIG.use24h?"":(h<12?"AM":"PM");
+  document.getElementById("date").textContent=DAYS[d.getDay()]+", "+d.getDate()+" "+MONTHS[d.getMonth()]+" "+d.getFullYear();
+  var g=h<5?"Good night":h<12?"Good morning":h<17?"Good afternoon":h<21?"Good evening":"Good night";
+  document.getElementById("greet").textContent=g+(CONFIG.name?", "+CONFIG.name:"");
+}
+tick(); setInterval(tick,1000);
+
+/* ================= Slides ================= */
+var panel=document.getElementById("panel"), dotsEl=document.getElementById("dots"), els=[], cur=0;
+CONFIG.slides.forEach(function(s,i){
+  var el=document.createElement("div"); el.className="slide";
+  var html='<div class="tag">'+s.tag+'</div>';
+  if(s.type==="formula") html+='<div class="formula">'+s.text+'</div><div class="sub">'+s.sub+'</div>';
+  else if(s.type==="quote") html+='<div class="big">“'+s.text+'”</div><div class="sub">— '+s.sub+'</div>';
+  else html+='<div class="todo">'+s.items.map(function(x){return '<span>'+x+'</span>'}).join("")+'</div>';
+  el.innerHTML=html; panel.insertBefore(el,dotsEl); els.push(el);
+  var dot=document.createElement("i"); dotsEl.appendChild(dot);
+});
+function show(i){
+  for(var k=0;k<els.length;k++){els[k].className="slide"+(k===i?" on":""); dotsEl.children[k].className=(k===i?"on":"");}
+}
+show(0);
+setInterval(function(){cur=(cur+1)%els.length;show(cur)},CONFIG.slideSeconds*1000);
+
+/* ================= Weather (Open-Meteo, free, no key) ================= */
+document.getElementById("loc").textContent=CONFIG.city;
+function wx(c){
+  if(c===0)return["☀️","Clear sky"]; if(c===1)return["🌤️","Mostly clear"]; if(c===2)return["⛅","Partly cloudy"]; if(c===3)return["☁️","Cloudy"];
+  if(c===45||c===48)return["🌫️","Foggy"]; if(c>=51&&c<=57)return["🌦️","Drizzle"]; if(c>=61&&c<=67)return["🌧️","Rain"];
+  if(c>=71&&c<=77)return["❄️","Snow"]; if(c>=80&&c<=82)return["🌧️","Showers"]; if(c>=95)return["⛈️","Thunderstorm"]; return["⛅","—"];
+}
+function loadWeather(){
+  var url="https://api.open-meteo.com/v1/forecast?latitude="+CONFIG.lat+"&longitude="+CONFIG.lon+
+    "&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code"+
+    "&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=Asia%2FKathmandu&forecast_days=6";
+  var x=new XMLHttpRequest(); x.open("GET",url); x.onload=function(){
+    try{
+      var j=JSON.parse(x.responseText), c=j.current, w=wx(c.weather_code);
+      document.getElementById("icon").textContent=w[0];
+      document.getElementById("cond").textContent=w[1];
+      document.getElementById("t").textContent=Math.round(c.temperature_2m);
+      document.getElementById("feel").textContent=Math.round(c.apparent_temperature)+"°";
+      document.getElementById("hum").textContent=Math.round(c.relative_humidity_2m)+"%";
+      document.getElementById("wind").textContent=Math.round(c.wind_speed_10m)+" km/h";
+      document.getElementById("err").textContent="";
+      var f=document.getElementById("fc"), out="";
+      for(var i=1;i<6;i++){
+        var dd=new Date(j.daily.time[i]+"T12:00:00"), ww=wx(j.daily.weather_code[i]);
+        out+='<div class="day"><div class="n">'+DAYS[dd.getDay()].slice(0,3).toUpperCase()+'</div><div class="e">'+ww[0]+'</div><div class="h">'+Math.round(j.daily.temperature_2m_max[i])+'°</div><div class="l">'+Math.round(j.daily.temperature_2m_min[i])+'°</div></div>';
+      }
+      f.innerHTML=out;
+    }catch(e){document.getElementById("err").textContent="Weather unavailable"}
+  };
+  x.onerror=function(){document.getElementById("err").textContent="Weather offline — retrying"};
+  x.send();
+}
+loadWeather(); setInterval(loadWeather,15*60*1000);
+
+/* ================= Gentle drift (protects the screen from burn-in) ================= */
+var wrap=document.getElementById("wrap"), flip=0;
+setInterval(function(){flip=1-flip; wrap.style.transform="translate("+(flip?6:-6)+"px,"+(flip?-6:6)+"px)"},60000);
+</script>
+</body>
+</html>
